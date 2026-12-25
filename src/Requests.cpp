@@ -6,6 +6,11 @@
 #include "Client.hpp"
 #include "Legacy.hpp"
 
+// build.tool passes the number of Info.plist
+#ifndef WAB_VERSION
+#define WAB_VERSION "dev"
+#endif
+
 using namespace wab;
 
 static void put(UInt8 *p, UInt32 at, UInt32 value) { memcpy(p + at, &value, 4); }
@@ -254,7 +259,7 @@ int com_chris1111_WiFiAirPortBrcm::answer(NativeRequest &r) {
     }
     case kReqDriverVersion:
     case kReqHardwareVersion: {
-        const char *text = r.type == kReqDriverVersion ? "WiFiAirPortBrcm 0.13.2" : chip_ == 0x4352 ? "Broadcom BCM4352" : chip_ == 0x4313 ? "Broadcom BCM4313" :
+        const char *text = r.type == kReqDriverVersion ? "WiFiAirPortBrcm " WAB_VERSION : chip_ == 0x4352 ? "Broadcom BCM4352" : chip_ == 0x4313 ? "Broadcom BCM4313" :
                            chip_ == 43225 ? "Broadcom BCM43225" : older_ ? "Broadcom BCM43224" : "Broadcom BCM4360";
         UInt32 size = (UInt32)strlen(text) + 1;
         if (!room(size)) return kErrInvalid;
