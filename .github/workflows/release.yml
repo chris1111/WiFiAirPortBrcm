@@ -1,0 +1,109 @@
+name: Release
+
+# Change CFBundleShortVersionString in Info.plist and commit: the release v<version> is built and published.
+# "Run workflow" builds the current version again and replaces the files of its release.
+on:
+  push:
+    branches: [main]
+    paths: [Info.plist, .github/workflows/release.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+
+jobs:
+  release:
+    runs-on: macos-26
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Version
+        id: version
+        run: |
+          VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Info.plist)"
+          echo "version=$VERSION" >>"$GITHUB_OUTPUT"
+          BUILD=yes
+          if [ "$GITHUB_EVENT_NAME" = push ] && gh release view "v$VERSION" >/dev/null 2>&1; then
+            BUILD=no
+            echo "The release v$VERSION exists already: nothing to do." >>"$GITHUB_STEP_SUMMARY"
+          fi
+          echo "build=$BUILD" >>"$GITHUB_OUTPUT"
+
+      # Files uploaded on the website lose the right to be run: give it back to the .tool files
+      - name: Keep the .tool files double-clickable
+        run: |
+          FILES="$(git ls-files -s -- '*.tool' | awk '$1 != "100755" { print $4 }')"
+          [ -n "$FILES" ] || exit 0
+          git update-index --chmod=+x $FILES
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com \
+              commit -m "Make the .tool files executable"
+          git push || echo "::warning::the branch moved; the next run will do it"
+
+      - name: Broadcom's files of the last build
+        if: steps.version.outputs.build == 'yes'
+        uses: actions/cache@v4
+        with:
+          path: ~/Library/Caches/WiFiAirPortBrcm
+          key: broadcom-6.30.223.271
+
+      - name: Build
+        if: steps.version.outputs.build == 'yes'
+        run: bash build.tool
+
+      - name: Pack
+        if: steps.version.outputs.build == 'yes'
+        run: |
+          mkdir pack
+          ditto build/WiFiAirPortBrcm.kext pack/WiFiAirPortBrcm.kext
+          cp -p build/check.tool LICENSE pack/
+          ditto -c -k --norsrc pack WiFiAirPortBrcm.zip
+
+      - name: Notes
+        if: steps.version.outputs.build == 'yes'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          {
+            echo "## What is new"
+            echo
+            NEW="$(awk -v v="## $VERSION" '$0 == v { on = 1; next } on && /^## / { exit } on' CHANGELOG.md 2>/dev/null)"
+            if [ -z "$NEW" ]; then
+              LAST="$(git describe --tags --abbrev=0 --match 'v*' --exclude "v$VERSION" 2>/dev/null || true)"
+              NEW="$(git log --no-merges --format='- %s' ${LAST:+$LAST..}HEAD | head -30)"
+            fi
+            echo "$NEW"
+            cat <<'NOTES'
+
+          ## Installation
+
+          - **OpenCore**: copy `WiFiAirPortBrcm.kext` to `EFI/OC/Kexts` and add it in `Kernel → Add`.
+          - **Clover**: copy it to `EFI/CLOVER/kexts/Other` and reboot.
+
+          Try it first with a test EFI on a USB key.
+
+          **Do not use it with SimpleBCM.kext, IOSkywalkFamily, IO80211FamilyLegacy or AirportBrcmFixup**, and no kernel Block of
+          `com.apple.iokit.IOSkywalkFamily`.
+          NOTES
+            echo
+            echo "SHA-256 of WiFiAirPortBrcm.zip: \`$(shasum -a 256 WiFiAirPortBrcm.zip | cut -d' ' -f1)\`"
+          } >notes.md
+
+      - name: Publish
+        if: steps.version.outputs.build == 'yes'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            gh release upload "v$VERSION" WiFiAirPortBrcm.zip --clobber
+            gh release edit "v$VERSION" --notes-file notes.md
+          else
+            gh release create "v$VERSION" WiFiAirPortBrcm.zip --target "$(git rev-parse HEAD)" \
+                --title "WiFiAirPortBrcm $VERSION" --notes-file notes.md --latest
+          fi
