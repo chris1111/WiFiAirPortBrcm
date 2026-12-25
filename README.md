@@ -1,5 +1,8 @@
 # WiFiAirPortBrcm
 
+<img width="128" height="128" alt="WifiBar" src="https://github.com/user-attachments/assets/77251886-237a-41fb-b060-c87c2e1ace8f" />
+
+
 Broadcom Wi-Fi for macOS 11 to 26, **in one single kext** (no root patch), with the Wi-Fi menu of macOS.
 
 **[Download the latest release](https://github.com/chris1111/WiFiAirPortBrcm/releases/latest)** ·
