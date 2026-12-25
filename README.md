@@ -121,6 +121,7 @@ seen by them (macOS 13.6.7, "LE_InitMultipleAdvertising failed" in the log). Oth
 | Chip | PCI | State |
 |---|---|---|
 | BCM4360 (BCM94360NG and others) | `14e4:43a0`, `4360` | Works on an EliteBook 840 G4, AirDrop too (0.12.3) |
+| BCM4360 (Fenvi FV-T919, BCM94360CD) | `14e4:43a0` | Works with macOS 26.7.5: Wi-Fi, Bluetooth and AirDrop, confirmed by a user |
 | BCM4352 (Azurewave AW-CE123H, DW1560, DW1550 and others) | `14e4:43b1` | Works on a ProBook 650 G1 with macOS 26.7.3 (802.11ac, 80 MHz; sleep too), AirDrop too (0.12.3) |
 | BCM4352 (TP-Link Archer T6E) | `14e4:43b1` | Works on a ProDesk 600 G1 with macOS 26.7.5, AirDrop too |
 | BCM4360, BCM4352 for 2.4 GHz only | `14e4:43a1`, `43b2` | Checked against Broadcom's code on a modelled card, not yet on a real one |
