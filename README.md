@@ -2,6 +2,9 @@
 
 Broadcom Wi-Fi for macOS 11 to 26, **in one single kext**, with the Wi-Fi menu of macOS.
 
+**[Download the latest release](https://github.com/chris1111/WiFiAirPortBrcm/releases/latest)** ·
+[Web page](https://chris1111.github.io/WiFiAirPortBrcm/)
+
 The kext is not a Lilu plugin: it contains the card driver and answers airportd itself: scan, connection with the password of
 the keychain, signal, the Wi-Fi button. **Do not use this kext with SimpleBCM.kext, IOSkywalkFamily,
 IO80211FamilyLegacy or AirportBrcmFixup.** Also, no kernel Block of `com.apple.iokit.IOSkywalkFamily`.
@@ -139,6 +142,12 @@ Double-click `build.tool` (Xcode or the Command Line Tools, Internet the first t
 Broadcom's Linux driver from Broadcom, checks it, and takes only the card's microcode and tables out
 of it. The microcode of the 802.11n cards comes from the Linux firmware collection, checked the same way. At the end the folder `build` holds the kext and `check.tool`, nothing else.
 
+### Release
+
+The version is `CFBundleShortVersionString` in `Info.plist`. Change it and commit: GitHub builds the kext and publishes the release
+`v<version>` with `WiFiAirPortBrcm.zip` (the kext, `check.tool`, `LICENSE`). The notes are the section of that version in
+`CHANGELOG.md`, or the list of commits when there is none.
+
 ## Test
 
 Use a test EFI on a USB key.
@@ -148,7 +157,7 @@ Use a test EFI on a USB key.
 2. Replace `WiFiAirPortBrcm.kext` by this one.
 3. Set `MinKernel` as in the table above, start, choose the network in the Wi-Fi menu.
 4. Put the machine to sleep for a minute, wake it, and wait for Wi-Fi.
-5. `check.tool` writes `WAB-132.txt` on the Desktop.
+5. `check.tool` (from the folder `build` or the release) writes `WAB-132.txt` on the Desktop; the number is the version.
 
 ## Parts
 
@@ -162,8 +171,9 @@ Use a test EFI on a USB key.
 
 ## Publishing
 
-GPL-2.0 (see `LICENSE`), for the whole kext. The source can be published. The folders `broadcom/` and
-`build/` contain Broadcom's data: do not publish them, nor the built kext.
+GPL-2.0 (see `LICENSE`) for the source of the kext. The folders `broadcom/` and `build/` contain Broadcom's data and stay
+out of the repository. The kext of a release contains Broadcom's microcode and tables: they remain Broadcom's property and are
+not covered by the GPL.
 
 ## Credits and Sources
 

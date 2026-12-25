@@ -11,6 +11,9 @@ LOG="$WORK/build.log"
 finish() { echo; echo "$1"; [ "$2" = 0 ] || rm -rf build; exit "$2"; }
 
 rm -rf build; mkdir -p "$KEXT/Contents/MacOS" "$WORK/objects"
+# The version is written in one place: CFBundleShortVersionString of Info.plist
+VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Info.plist 2>/dev/null)"
+[ -n "$VERSION" ] || finish "No CFBundleShortVersionString in Info.plist" 1
 SDK="$(xcrun --sdk macosx --show-sdk-path 2>/dev/null)"
 [ -n "$SDK" ] || finish "Xcode or the Command Line Tools were not found." 1
 HEADERS="$SDK/System/Library/Frameworks/Kernel.framework/Headers"
@@ -80,7 +83,7 @@ fi
 failed() { grep -A 3 -E "error:|Undefined symbols" "$LOG" | head -60; [ "${PIPESTATUS[0]}" = 0 ] || tail -n 20 "$LOG"; }
 FLAGS=(-target x86_64-apple-macos11.0 -isysroot "$SDK" -mkernel -Os -fno-builtin -fno-common -fno-stack-check
        -D_FORTIFY_SOURCE=0 -nostdinc -isystem "$HEADERS" -DKERNEL -DKERNEL_PRIVATE -DDRIVER_PRIVATE -DAPPLE -DNeXT
-       -DBCM4360_OSL -Iengine/include -Iengine/core -fno-strict-aliasing -fwrapv -fno-delete-null-pointer-checks
+       -DBCM4360_OSL "-DWAB_VERSION=\"$VERSION\"" -Iengine/include -Iengine/core -fno-strict-aliasing -fwrapv -fno-delete-null-pointer-checks
        -Wall -Wno-deprecated-declarations -Wno-inconsistent-missing-override)
 # Static objects must be destroyed the kext way, not through an exit handler the kernel does not have
 EXTRA=()
@@ -118,6 +121,7 @@ xcrun clang++ -target x86_64-apple-macos11.0 -isysroot "$SDK" -nostdlib -Xlinker
     "${OBJECTS[@]}" -L"$SDK/usr/lib" -lkmod \
     -o "$KEXT/Contents/MacOS/$NAME" 2>>"$LOG" || { failed; finish "BUILD FAILED" 1; }
 cp Info.plist "$KEXT/Contents/Info.plist"
+plutil -replace CFBundleVersion -string "$VERSION" "$KEXT/Contents/Info.plist" || finish "Info.plist is not valid" 1
 plutil -lint "$KEXT/Contents/Info.plist" >/dev/null || finish "Info.plist is not valid" 1
 
 file "$KEXT/Contents/MacOS/$NAME" | grep -q "kext bundle x86_64" || finish "The result is not an x86_64 kext" 1
@@ -125,6 +129,6 @@ nm -u "$KEXT/Contents/MacOS/$NAME" | grep -q '___cxa_atexit' && finish "BUILD FA
 # Names a newer SDK may bring in and macOS 11 does not have
 NEWER="$(nm -u "$KEXT/Contents/MacOS/$NAME" | grep -E 'NetworkController(20allocatePacketNoWait|18setHardwareAssists)|OSObject_typed|IOMallocTypeImpl|kalloc_type|IOUserClient2022')"
 [ -z "$NEWER" ] || { echo "$NEWER" | tee -a "$LOG"; finish "BUILD FAILED: these names do not exist on macOS 11" 1; }
-cp check.tool build/ && chmod +x build/check.tool || finish "check.tool could not be copied" 1
-open -R "$KEXT"
+sed "s/WAB-132/WAB-${VERSION//./}/g" check.tool >build/check.tool && chmod +x build/check.tool || finish "check.tool could not be copied" 1
+[ -n "$CI" ] || open -R "$KEXT"
 finish "BUILD OK: $KEXT" 0
