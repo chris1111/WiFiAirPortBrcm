@@ -177,6 +177,7 @@ To those who deserve it:
 - **Michael Buesch, Hauke Mehrtens, Rafal Milecki and the Linux wireless developers**: bcma and brcmsmac in Linux
 - **The [Open Wireless Link](https://owlink.org) project (TU Darmstadt)**: their public research on AWDL, the link AirDrop
   runs on. The code of it here is our own
+- **Bootloader inject**: [Clover](https://github.com/CloverHackyColor/CloverBootloader) / [OpenCore](https://github.com/acidanthera/OpenCorePkg)
 - **Claude** ([Anthropic](https://www.anthropic.com)): developed with the help of AI Claude
 
 ### Sources
