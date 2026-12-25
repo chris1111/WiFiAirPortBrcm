@@ -1,6 +1,6 @@
 # WiFiAirPortBrcm
 
-Broadcom Wi-Fi for macOS 11 to 26, **in one single kext**, with the Wi-Fi menu of macOS.
+Broadcom Wi-Fi for macOS 11 to 26, **in one single kext** (no root patch), with the Wi-Fi menu of macOS.
 
 **[Download the latest release](https://github.com/chris1111/WiFiAirPortBrcm/releases/latest)** ·
 [Web page](https://chris1111.github.io/WiFiAirPortBrcm/)
