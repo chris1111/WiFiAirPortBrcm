@@ -54,6 +54,8 @@ const UInt32 kOtherBand = 8000;
 /* microseconds: how long the link keeps its slots after AirDrop, after a packet of some size, and when AirDrop
  * stays open but nobody is around */
 const UInt64 kBusy = 2000000, kAfterAirDrop = 30000000, kAfterPacket = 10000000, kNobody = 600000000, kAskedPacket = 60000000;
+/* the network is busy above this many packets a second, and for this long after */
+const UInt64 kLoadLook = 250000, kLoadStays = 2000000, kLoadRate = 1000;
 enum : UInt32 { kRealPacket = 300 };                        /* the small ones only keep a connection alive */
 
 const UInt8 kEverybody[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
@@ -749,6 +751,14 @@ bool com_chris1111_WiFiAirPortBrcm::airBusy() const { return air_ && microsecond
 bool com_chris1111_WiFiAirPortBrcm::airNeeded(UInt64 now) {
     wab_air *a = air_;
     if (link_->state != WAB_CONNECTED) return true;
+    if (now - a->loadAt >= kLoadLook) {
+        const UInt64 packets = packetsIn_ + packetsOut_;
+        if ((packets - a->loadPackets) * 1000000 >= (now - a->loadAt) * kLoadRate) a->loadedUntil = now + kLoadStays;
+        a->loadAt = now;
+        a->loadPackets = packets;
+    }
+    /* A loaded network keeps the card, unless AirDrop is open or somebody is sending us something */
+    if (!a->services.airdrop && now < a->loadedUntil) return false;
     if (a->services.airdrop || now < a->askedPacket) {
         bool around = false;
         for (UInt32 i = 0; i < WAB_DIRECT_PEERS; i++) around |= a->clock.peer[i].used != 0;

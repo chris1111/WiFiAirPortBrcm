@@ -74,6 +74,7 @@ struct wab_air {
     char told[2560];
     UInt64 nextRates, nextShow;
     UInt64 busyUntil;                          /* real packets went over the link a moment ago */
+    UInt64 loadAt, loadPackets, loadedUntil;   /* how busy the network is */
     UInt64 awakeUntil, asked120;                /* the link has the card until then; the last change of AirDrop's services */
     wab_found *found;                           /* macOS 11 alone: what the others announce */
     UInt32 asks;                                /* macOS 11: how often it was reminded to switch awdl0 on */

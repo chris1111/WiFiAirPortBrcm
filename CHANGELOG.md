@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.3
+
+- To lower the delay under load: a shorter send queue, and a busy network is no longer left for AirDrop while AirDrop is closed.
+
 ## 0.13.2
 
 - AirDrop works both ways on macOS 11 Big Sur (tested on an HP ProDesk 600 G1 with a BCM4352).

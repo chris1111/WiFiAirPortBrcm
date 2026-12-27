@@ -33,6 +33,8 @@ struct DmaBlock {
     void *address;
 };
 static const UInt32 kDmaBlocks = 96;
+/* packets that wait for the card: a long queue only adds delay under load */
+static const UInt32 kQueued = 256;
 static DmaBlock gBlocks[kDmaBlocks];
 static IOSimpleLock *gLock;
 
@@ -1240,7 +1242,7 @@ void com_chris1111_WiFiAirPortBrcm::linkChanged() {
         joinResult(wab::kJoined);
         if (joinResult_ == wab::kJoined) joinEvent();
         setCurrentMedium(medium);
-        if (enabled_) { queue_->setCapacity(1024); queue_->start(); }
+        if (enabled_) { queue_->setCapacity(kQueued); queue_->start(); }
         bzero(linkEvent_, sizeof(linkEvent_));
         SInt32 signal = link_->ap.signal;
         memcpy(linkEvent_ + 4, &signal, 4);
@@ -1413,7 +1415,7 @@ void com_chris1111_WiFiAirPortBrcm::left() {
 /* ------------------------------------------------------------- network interface */
 
 IOOutputQueue *com_chris1111_WiFiAirPortBrcm::createOutputQueue() {
-    return IOGatedOutputQueue::withTarget(this, getWorkLoop(), 1024);
+    return IOGatedOutputQueue::withTarget(this, getWorkLoop(), kQueued);
 }
 
 IONetworkInterface *com_chris1111_WiFiAirPortBrcm::createInterface() {
@@ -1475,7 +1477,7 @@ IOReturn com_chris1111_WiFiAirPortBrcm::enableGated(OSObject *owner, void *on, v
         me->queue_->flush();
         me->stalled_ = false;
     } else if (me->link_->state == WAB_CONNECTED) {
-        me->queue_->setCapacity(1024);
+        me->queue_->setCapacity(kQueued);
         me->queue_->start();
     }
     return kIOReturnSuccess;
